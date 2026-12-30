@@ -49,12 +49,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "E:\chuxuan\me-test\ipa-pwa-
 | 仓库 | `JasonAPP-2025/FutureWeather`（公开，`main`） |
 | 线上地址 | https://jasonapp-2025.github.io/FutureWeather/ |
 | 版本 | v0.1.0（`future-weather-shell-v0.1.0`） |
-| 提交方式 | Git Data API（本机 git 走代理 502） |
-| 提交 | 见下方“部署日志” |
+| 提交方式 | Git Data API（本机 git 走代理 502，api.github.com 正常） |
+| 首次提交 | `1c78660` feat: 未来天气 7 日预报 PWA v0.1.0（21 个文件） |
 | 回归测试 | `ALL PASS: 27 assertions` |
-| 就绪耗时 | 见部署日志 |
-| 验收 | 见部署日志 |
+| 就绪耗时 | 约 50 秒首页 200 |
+| 验收 | 通过（见下） |
 
 ### 部署日志
 
-（由部署脚本/验收步骤回填）
+1. `doc/deploy-github-pages.ps1` 执行：回归测试通过、凭据账号 `JasonAPP-2025`、`POST /user/repos` 建仓 201；`git clone` 因本机代理 `CONNECT tunnel failed, response 502` 失败，改用 `deploy-api.ps1`。
+2. `deploy-api.ps1`：Git Data API 首次对空仓 `POST /git/blobs` 返回 409（repository empty），先 `PUT /contents/README.md` 初始化，再上传 21 个 blob → tree → commit → 更新 `main` → `POST /pages` 201。
+3. 首页 50 秒后 200；线上 `sw.js` 已含 `const VERSION = "0.1.0"` 与 `future-weather-shell-v${VERSION}`（注意：模板拼接的缓存名不是字面量，脚本的 marker 已改为匹配 `const VERSION = "x"`）。
+4. 线上验收（无头 Chrome，1440×960）：
+   - 15 个资源（index / sw / manifest / 7 个版本化 css+js / 4 个图标 / favicon）全部 200；
+   - 页脚 `v0.1.0`；来源 Open-Meteo；实况 19° 阴、东北风 1级；提示“01-01 冷空气 · 最高温下降 8°C”；7 张卡；
+   - SW：scope `https://jasonapp-2025.github.io/FutureWeather/`、active=true、controller=true、缓存 `future-weather-shell-v0.1.0`、缓存内 7 个版本化资源；
+   - 城市搜索“南海 佛山”命中 1 条（广东 · 佛山市 · 人口 367 万），选中后标题“南海 / 广东 · 佛山市”、7 张卡；
+   - 无横向溢出，控制台 / 页面错误 0。

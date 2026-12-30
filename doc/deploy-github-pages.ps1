@@ -368,10 +368,11 @@ if (Test-Path -LiteralPath $swFile) {
     $cacheMarker = $Matches[1]
   }
   # 兼容「const VERSION = "x" + const SHELL_CACHE = `prefix-${VERSION}`」写法：
+  # 模板拼接的缓存名在文件里不是完整字面量，改用 VERSION 声明行作为线上标记
   if (-not $cacheMarker -and $swText -match "(?:const|var)\s+VERSION\s*=\s*['""]([^'""]+)['""]") {
     $swVer = $Matches[1]
-    if ($swText -match '(?:const|var)\s+(?:CACHE|CACHE_NAME|SHELL_CACHE|SHELL)\s*=\s*`([^`]+)\$\{VERSION\}`') {
-      $cacheMarker = $Matches[1] + $swVer
+    if ($swText -match '(?:const|var)\s+SHELL_CACHE\s*=\s*`([^`$]+)\$\{VERSION\}`') {
+      $cacheMarker = 'const VERSION = "' + $swVer + '"'
     }
   }
 }
